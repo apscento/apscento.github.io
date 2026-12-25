@@ -8,11 +8,15 @@ const h=$('.slowa'),slowa=()=>{if(h&&!h.querySelector('i'))h.innerHTML=h.innerHT
 // wiersze na stronie glownej
 const pas=$$('.wiersze .pas:not(a)');let wybrane=!pas.length;
 pas.forEach(p=>p.firstElementChild.onclick=()=>{wybrane=true;pas.forEach(q=>{q.classList.toggle('on',q===p);q.firstElementChild.setAttribute('aria-expanded',q===p)})});
-// ekrany na stronie aplikacji
-$$('.ekrany').forEach(s=>{const g=[...s.querySelectorAll('.ekran')],t=s.querySelector('.tasma'),a=s.querySelector('a.tel'),im=[...t.children];let n=0;
-const pokaz=i=>{n=i;g.forEach((b,j)=>b.setAttribute('aria-pressed',i===j));im.forEach((o,j)=>o.setAttribute('aria-hidden',i!==j));t.style.transform=`translateY(${-100*i}%)`;a.href=im[i].src};
-g.forEach((b,i)=>b.onclick=()=>pokaz(i));pokaz(0);
-const m=[...s.querySelectorAll('.motyw button')];m.forEach(b=>b.onclick=()=>{m.forEach(q=>q.setAttribute('aria-pressed',q===b));im.forEach(o=>o.src=o.getAttribute('src').replace(/-(light|dark)\.webp/,`-${b.dataset.motyw}.webp`));pokaz(n)})});
+// interaktywna makieta: prawdziwa strona w telefonie, zmniejszona z 390 px; przyciski i makieta zmieniaja ekran nawzajem
+$$('.ekrany').forEach(s=>{const g=[...s.querySelectorAll('.ekran')],o=s.querySelector('.okno'),f=o.querySelector('iframe'),z=o.querySelector('.zagraj'),pelny=s.querySelector('.podglad>a'),baza=f.dataset.src;let n=0,czeka=!z,ma=false;
+const adres=()=>baza+(baza.includes('?')?'&':'?')+'l='+(document.documentElement.lang||'pl').replace('uk','en'),powiedz=()=>f.contentWindow?.postMessage({ekran:g[n].dataset.ekran},'*');
+const zaznacz=i=>{n=i;g.forEach((b,j)=>b.setAttribute('aria-pressed',i===j))},wczytaj=()=>{if(ma)return;ma=true;f.hidden=false;f.src=adres();if(z)z.hidden=true};
+g.forEach((b,i)=>b.onclick=()=>{zaznacz(i);czeka=true;ma?powiedz():wczytaj();if(innerWidth<=1000)o.scrollIntoView({block:'center'})});if(z)z.onclick=()=>{wczytaj();f.focus()};
+addEventListener('message',e=>{if(e.source!==f.contentWindow)return;if(e.data?.gotowe){o.classList.add('gotowe');if(czeka)powiedz();return}const i=g.findIndex(b=>b.dataset.ekran===e.data?.ekran);if(i>=0)zaznacz(i)});
+new ResizeObserver(()=>o.style.setProperty('--s',o.clientWidth/390)).observe(o);
+if(!z)new IntersectionObserver((w,q)=>{if(w.some(x=>x.isIntersecting)){q.disconnect();wczytaj()}},{rootMargin:'500px'}).observe(o);
+pelny.href=adres();new MutationObserver(()=>{pelny.href=adres();if(ma&&'jez'in f.dataset)f.src=adres()}).observe(document.documentElement,{attributes:true,attributeFilter:['lang']})});
 // spis tresci na stronie prywatnosci
 const spis=$$('.legal-aside a'),sekcje=spis.map(a=>$(a.getAttribute('href')));
 const czytany=()=>{if(!spis.length)return;let i=0;sekcje.forEach((s,j)=>{if(s&&s.getBoundingClientRect().top<innerHeight*.35)i=j});if(innerHeight+scrollY>=document.documentElement.scrollHeight-4)i=spis.length-1;spis.forEach((a,j)=>a.classList.toggle('on',i===j))};czytany();addEventListener('scroll',czytany,{passive:true});
